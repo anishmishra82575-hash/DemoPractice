@@ -1,40 +1,59 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <title>My First GitHub Project</title>
-
-    <style>
-        body {
-            background: #101827;
-            color: white;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding-top: 100px;
-        }
-
-        h1 {
-            color: #38bdf8;
-        }
-
-        button {
-            padding: 12px 25px;
-            background: #38bdf8;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catch the Dot - Arcade Game</title>
 </head>
 
 <body>
 
-    <h1>Hello, GitHub! 🚀</h1>
-    <p>My first project is finally here.</p>
+    <main class="game-container">
 
-    <button onclick="alert('You just ran JavaScript!')">
-        Click Me
-    </button>
+        <h1>Catch the Dot 🎯</h1>
+
+        <p class="subtitle">
+            How fast are your reflexes?
+        </p>
+
+        <section class="scoreboard">
+
+            <div class="stat">
+                <span>Score</span>
+                <strong id="score">0</strong>
+            </div>
+
+            <div class="stat">
+                <span>Time Left</span>
+                <strong id="timer">20</strong>
+            </div>
+
+            <div class="stat">
+                <span>Best Score</span>
+                <strong id="best">0</strong>
+            </div>
+
+        </section>
+
+        <button id="start-btn">
+            Start Game
+        </button>
+
+        <section id="game-area">
+
+            <button id="target" aria-label="Catch the dot">
+                ●
+            </button>
+
+            <p id="message">
+                Press Start Game to begin!
+            </p>
+
+        </section>
+
+    </main>
 
 </body>
 </html>
