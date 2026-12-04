@@ -1,23 +1,156 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catch the Dot - Arcade Game</title>
-    <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Catch the Dot - Arcade Game</title>
-
-    <!-- PASTE THE CSS HERE -->
     <style>
-        /* Your entire CSS code goes here */
-    </style>
+        * {
+            box-sizing: border-box;
+        }
 
-</head>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #080d1b;
+            color: white;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 750px;
+            text-align: center;
+            background: #111a2e;
+            padding: 35px;
+            border: 1px solid #263958;
+            border-radius: 22px;
+            box-shadow: 0 0 50px rgba(0, 153, 255, 0.12);
+        }
+
+        h1 {
+            font-size: 38px;
+            color: #38bdf8;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+
+        .scoreboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat {
+            background: #1c2942;
+            border: 1px solid #304360;
+            border-radius: 14px;
+            padding: 18px 10px;
+        }
+
+        .stat span {
+            display: block;
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .stat strong {
+            font-size: 28px;
+            color: #38bdf8;
+        }
+
+        #start-btn {
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        #start-btn:hover {
+            background: #0284c7;
+            transform: scale(1.05);
+        }
+
+        #game-area {
+            position: relative;
+            height: 320px;
+            background: #0b1426;
+            border: 2px dashed #304360;
+            border-radius: 15px;
+            margin-top: 25px;
+            overflow: hidden;
+        }
+
+        #target {
+            position: absolute;
+            display: none;
+            width: 48px;
+            height: 48px;
+            border: none;
+            border-radius: 50%;
+            background: #38bdf8;
+            color: #082f49;
+            font-size: 25px;
+            cursor: pointer;
+            box-shadow: 0 0 20px #0ea5e9;
+            z-index: 2;
+            transition: transform 0.1s;
+        }
+
+        #target:hover {
+            transform: scale(1.15);
+        }
+
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            padding: 15px;
+            pointer-events: none;
+        }
+
+        @media (max-width: 500px) {
+            .game-container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+
+            .scoreboard {
+                gap: 7px;
+            }
+
+            .stat {
+                padding: 14px 5px;
+            }
+
+            .stat strong {
+                font-size: 22px;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -49,9 +182,7 @@
 
         </section>
 
-        <button id="start-btn">
-            Start Game
-        </button>
+        <button id="start-btn">Start Game</button>
 
         <section id="game-area">
 
@@ -66,6 +197,124 @@
         </section>
 
     </main>
+
+    <script>
+
+        // Get elements from the webpage
+
+        const scoreDisplay = document.getElementById("score");
+        const timerDisplay = document.getElementById("timer");
+        const bestDisplay = document.getElementById("best");
+        const startButton = document.getElementById("start-btn");
+        const gameArea = document.getElementById("game-area");
+        const target = document.getElementById("target");
+        const message = document.getElementById("message");
+
+        // Game variables
+
+        let score = 0;
+        let timeLeft = 20;
+        let gameRunning = false;
+        let countdown;
+
+        // Load saved best score
+
+        let bestScore = Number(localStorage.getItem("catchDotBest")) || 0;
+        bestDisplay.textContent = bestScore;
+
+        // Move the target to a random position
+
+        function moveTarget() {
+
+            const maxX = gameArea.clientWidth - target.offsetWidth;
+            const maxY = gameArea.clientHeight - target.offsetHeight;
+
+            const randomX = Math.random() * maxX;
+            const randomY = Math.random() * maxY;
+
+            target.style.left = randomX + "px";
+            target.style.top = randomY + "px";
+        }
+
+        // Start the game
+
+        function startGame() {
+
+            clearInterval(countdown);
+
+            score = 0;
+            timeLeft = 20;
+            gameRunning = true;
+
+            scoreDisplay.textContent = score;
+            timerDisplay.textContent = timeLeft;
+
+            message.textContent = "Go! Catch the dot!";
+            startButton.textContent = "Playing...";
+
+            target.style.display = "block";
+
+            moveTarget();
+
+            countdown = setInterval(function() {
+
+                timeLeft--;
+
+                timerDisplay.textContent = timeLeft;
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+
+            }, 1000);
+        }
+
+        // Catch the target
+
+        target.addEventListener("click", function() {
+
+            if (!gameRunning) return;
+
+            score++;
+
+            scoreDisplay.textContent = score;
+
+            // Save new best score
+
+            if (score > bestScore) {
+
+                bestScore = score;
+
+                bestDisplay.textContent = bestScore;
+
+                localStorage.setItem("catchDotBest", bestScore);
+            }
+
+            moveTarget();
+
+        });
+
+        // End the game
+
+        function endGame() {
+
+            gameRunning = false;
+
+            clearInterval(countdown);
+
+            target.style.display = "none";
+
+            message.textContent = "Time's up! Your score: " + score;
+
+            startButton.textContent = "Play Again";
+
+        }
+
+        // Start button event
+
+        startButton.addEventListener("click", startGame);
+
+    </script>
 
 </body>
 </html>
