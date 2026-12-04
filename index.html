@@ -3,492 +3,529 @@ from pathlib import Path
 html = r'''<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#070b18">
-  <title>Catch the Dot — Neon Arcade</title>
-  <style>
-    :root {
-      --bg: #070b18;
-      --panel: rgba(17, 25, 49, .88);
-      --panel2: rgba(23, 34, 65, .78);
-      --cyan: #39d9ff;
-      --pink: #ff4fd8;
-      --purple: #9875ff;
-      --text: #eef5ff;
-      --muted: #9aaaca;
-      --line: rgba(119, 157, 226, .22);
-      --glow: 0 0 24px rgba(57, 217, 255, .18);
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      padding: 28px 16px 40px;
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
-      background:
-        radial-gradient(ellipse at 15% 10%, rgba(89, 54, 180, .20), transparent 35%),
-        radial-gradient(ellipse at 85% 20%, rgba(0, 190, 255, .13), transparent 34%),
-        linear-gradient(145deg, #070b18, #0a1024 55%, #080b19);
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-    }
-
-    button, select { font: inherit; }
-    button { cursor: pointer; }
-    .app { width: min(100%, 920px); }
-    .topline {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; margin: 0 2px 16px;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; letter-spacing: .13em; text-transform: uppercase; }
-    .brand-mark {
-      width: 11px; height: 11px; border-radius: 50%; background: var(--cyan);
-      box-shadow: 0 0 13px var(--cyan), 0 0 26px rgba(57,217,255,.6);
-    }
-    .version { color: #a9b6d4; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; }
-    .shell {
-      position: relative; overflow: hidden;
-      border: 1px solid rgba(113, 151, 224, .28);
-      border-radius: 25px;
-      padding: clamp(20px, 4vw, 38px);
-      background: linear-gradient(150deg, rgba(19, 29, 55, .96), rgba(11, 17, 36, .96));
-      box-shadow: 0 24px 80px rgba(0,0,0,.42), var(--glow);
-    }
-    .shell::before {
-      content: ""; position: absolute; inset: 0 18% auto; height: 1px;
-      background: linear-gradient(90deg, transparent, var(--cyan), var(--pink), transparent);
-      opacity: .8;
-    }
-    header { text-align: center; margin-bottom: 26px; }
-    h1 {
-      margin: 0; font-size: clamp(32px, 6vw, 49px); letter-spacing: -.045em;
-      line-height: 1.1; color: var(--cyan);
-      text-shadow: 0 0 24px rgba(57,217,255,.28);
-    }
-    .subtitle { margin: 11px 0 0; color: var(--muted); font-size: 15px; }
-    .subtitle span { color: var(--pink); }
-
-    .toolbar {
-      display: flex; flex-wrap: wrap; justify-content: center; align-items: end;
-      gap: 12px; margin: 0 auto 20px;
-    }
-    .control { display: grid; gap: 7px; min-width: 150px; }
-    .control label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
-    select {
-      width: 100%; color: var(--text); background: #111d38;
-      border: 1px solid rgba(126,157,218,.35); border-radius: 11px;
-      padding: 11px 13px; outline: none;
-    }
-    select:focus, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
-    .sound-toggle {
-      min-height: 41px; border: 1px solid rgba(126,157,218,.35); border-radius: 11px;
-      color: var(--muted); background: #111d38; padding: 0 14px;
-    }
-    .sound-toggle.active { color: var(--cyan); border-color: rgba(57,217,255,.55); }
-
-    .stats {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 19px;
-    }
-    .stat {
-      text-align: center; padding: 14px 8px 13px; border-radius: 15px;
-      background: linear-gradient(145deg, rgba(31,47,82,.9), rgba(19,31,58,.9));
-      border: 1px solid rgba(128,157,214,.27);
-    }
-    .stat span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
-    .stat strong { color: var(--cyan); font-size: clamp(22px, 4vw, 29px); font-weight: 800; }
-    .stat.combo strong { color: var(--pink); }
-    .progress-track { height: 6px; overflow: hidden; background: rgba(135,157,205,.14); border-radius: 20px; margin: 0 1px 20px; }
-    .progress { height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--cyan), var(--purple), var(--pink)); transition: width .15s linear; box-shadow: 0 0 12px rgba(57,217,255,.5); }
-
-    .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-    .btn {
-      border: 0; border-radius: 12px; padding: 12px 23px; font-weight: 800;
-      transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
-    }
-    .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
-    .btn:active { transform: translateY(0) scale(.98); }
-    .primary {
-      color: #04111f; background: linear-gradient(100deg, var(--cyan), #28aaff);
-      box-shadow: 0 7px 24px rgba(36,183,255,.25);
-      min-width: 155px;
-    }
-    .secondary { color: #dce8ff; background: rgba(117,139,185,.14); border: 1px solid var(--line); }
-
-    .arena-wrap { position: relative; }
-    .arena {
-      position: relative; height: clamp(300px, 47vw, 390px); overflow: hidden;
-      border: 1px dashed rgba(133,164,225,.42); border-radius: 18px;
-      background:
-        linear-gradient(rgba(74,113,180,.055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(74,113,180,.055) 1px, transparent 1px),
-        radial-gradient(ellipse at center, rgba(31,57,100,.22), rgba(7,14,31,.82));
-      background-size: 28px 28px, 28px 28px, auto;
-      touch-action: manipulation;
-      user-select: none;
-    }
-    .arena.playing { border-style: solid; border-color: rgba(57,217,255,.48); box-shadow: inset 0 0 30px rgba(57,217,255,.045); }
-    .target {
-      display: none; position: absolute; width: 43px; height: 43px; border: 0; border-radius: 50%;
-      padding: 0; transform: translate(-50%, -50%);
-      background: radial-gradient(circle at 35% 30%, #fff 0 5%, #ffb8f1 8%, var(--pink) 32%, #a323c4 75%);
-      box-shadow: 0 0 10px var(--pink), 0 0 24px rgba(255,79,216,.75), 0 0 44px rgba(255,79,216,.3);
-      animation: pulse 1s infinite ease-in-out alternate;
-      z-index: 2;
-    }
-    .target::after { content: ""; position: absolute; inset: -7px; border: 1px solid rgba(255,79,216,.55); border-radius: 50%; }
-    .target.visible { display: block; }
-    @keyframes pulse { from { scale: .88; } to { scale: 1.08; } }
-    .arena-message {
-      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      text-align: center; padding: 20px; color: var(--muted); pointer-events: none;
-    }
-    .arena-message strong { display: block; color: var(--text); font-size: 19px; margin-bottom: 8px; }
-    .arena-message small { color: var(--muted); font-size: 13px; }
-    .arena-message.hidden { display: none; }
-    .hit-flash { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: white; pointer-events: none; animation: burst .35s ease-out forwards; }
-    @keyframes burst { to { opacity: 0; transform: scale(7); } }
-
-    .below {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px;
-    }
-    .info-card {
-      border: 1px solid var(--line); border-radius: 15px; padding: 16px;
-      background: rgba(18,28,53,.62);
-    }
-    .info-card h2 { margin: 0 0 12px; font-size: 14px; letter-spacing: .02em; }
-    .info-card h2 .accent { color: var(--cyan); }
-    .hint { color: var(--muted); font-size: 12px; line-height: 1.55; }
-    .leaderboard { display: grid; gap: 8px; }
-    .leader-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #cbd8f2; font-size: 12px; }
-    .leader-row b { color: var(--cyan); }
-    .empty { color: var(--muted); font-size: 12px; }
-    footer { text-align: center; color: #7182a6; font-size: 11px; margin-top: 21px; }
-    .toast {
-      position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px);
-      opacity: 0; pointer-events: none; padding: 11px 16px; border-radius: 999px;
-      background: #182747; border: 1px solid rgba(57,217,255,.4); color: var(--text);
-      box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 13px; transition: .2s; z-index: 10;
-    }
-    .toast.show { opacity: 1; transform: translate(-50%, 0); }
-    @media (max-width: 650px) {
-      body { padding: 12px 10px 25px; }
-      .shell { border-radius: 19px; padding: 20px 14px; }
-      .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-      .below { grid-template-columns: 1fr; }
-      .control { min-width: 135px; }
-      .arena { height: 330px; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070b18">
+<title>Catch the Dot 3.0 — Neon Arcade</title>
+<style>
+:root{
+  --bg:#070b18;--panel:#101a30;--panel2:#14213c;--line:rgba(140,170,230,.2);
+  --cyan:#39d9ff;--pink:#ff4fd8;--purple:#9875ff;--gold:#ffd45c;
+  --green:#61ffb2;--red:#ff5478;--text:#eff7ff;--muted:#91a8c9;
+  --glow:0 0 28px rgba(57,217,255,.18);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;padding:24px 16px 42px;color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(152,117,255,.17),transparent 32%),
+    radial-gradient(ellipse at 88% 12%,rgba(57,217,255,.12),transparent 30%),
+    linear-gradient(145deg,#070b18,#0b1022 55%,#090d1c);
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{width:min(1120px,100%);margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+  width:48px;height:48px;border-radius:15px;display:grid;place-items:center;
+  color:#07101e;font-size:25px;font-weight:900;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  box-shadow:0 0 28px rgba(57,217,255,.3)
+}
+.brand h1{font-size:clamp(19px,3vw,27px);margin:0;letter-spacing:-.8px}
+.brand p{margin:3px 0 0;color:var(--muted);font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.header-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--text);
+  background:rgba(20,33,60,.82);transition:.18s ease;font-weight:700
+}
+.btn:hover{transform:translateY(-2px);border-color:var(--cyan);box-shadow:var(--glow)}
+.btn.primary{border:0;color:#06111d;background:linear-gradient(100deg,var(--cyan),#69aaff);box-shadow:0 7px 24px rgba(57,217,255,.2)}
+.btn.pink{border:0;color:#19071a;background:linear-gradient(100deg,var(--pink),#b58aff)}
+.btn.small{padding:8px 11px;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr);gap:18px}
+.panel{
+  background:linear-gradient(150deg,rgba(18,29,52,.96),rgba(12,20,39,.96));
+  border:1px solid var(--line);border-radius:22px;box-shadow:var(--glow)
+}
+.game-panel{padding:22px}
+.game-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.game-top h2{margin:0;font-size:25px;letter-spacing:-.7px}
+.game-top p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.pill{font-size:11px;font-weight:800;letter-spacing:1px;padding:7px 10px;border-radius:999px;color:var(--cyan);background:rgba(57,217,255,.09);border:1px solid rgba(57,217,255,.22)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:15px}
+.stat{padding:12px 10px;border:1px solid var(--line);border-radius:14px;background:rgba(25,39,68,.72);text-align:center}
+.stat span{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
+.stat strong{font-size:clamp(20px,3vw,27px);color:var(--cyan);font-variant-numeric:tabular-nums}
+.stat.combo strong{color:var(--pink)}
+.progress-wrap{height:7px;border-radius:99px;background:#202d49;overflow:hidden;margin:0 0 15px}
+.progress{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));transition:width .25s}
+.arena{
+  height:390px;position:relative;overflow:hidden;border-radius:17px;
+  border:1px solid rgba(57,217,255,.26);
+  background:
+    linear-gradient(rgba(57,217,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(57,217,255,.035) 1px,transparent 1px),
+    radial-gradient(ellipse at center,rgba(31,59,99,.42),rgba(6,13,29,.92));
+  background-size:28px 28px,28px 28px,auto;
+  touch-action:manipulation;isolation:isolate
+}
+.arena:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 40%,rgba(0,0,0,.22))}
+.arena-message{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:var(--muted);pointer-events:none}
+.arena-message b{font-size:22px;color:var(--text);margin-bottom:7px}
+.target{
+  position:absolute;width:54px;height:54px;border:0;border-radius:50%;z-index:2;
+  transform:translate(-50%,-50%);display:grid;place-items:center;
+  color:#06101d;font-size:21px;font-weight:1000;
+  background:radial-gradient(circle at 35% 30%,#eaffff,var(--cyan) 35%,#0786c9 78%);
+  box-shadow:0 0 10px var(--cyan),0 0 26px rgba(57,217,255,.75),inset 0 0 9px white;
+  animation:pop .16s ease-out;user-select:none;-webkit-tap-highlight-color:transparent
+}
+.target.gold{background:radial-gradient(circle at 35% 30%,#fff8d8,var(--gold) 42%,#d98715 85%);box-shadow:0 0 12px var(--gold),0 0 32px rgba(255,212,92,.8);color:#342000}
+.target.red{background:radial-gradient(circle at 35% 30%,#ffe6ec,var(--red) 42%,#b31e55 85%);box-shadow:0 0 12px var(--red),0 0 30px rgba(255,84,120,.8);color:#340616}
+.target.freeze{background:radial-gradient(circle at 35% 30%,#fff,var(--purple) 42%,#5631b9 85%);box-shadow:0 0 12px var(--purple),0 0 30px rgba(152,117,255,.8);color:#170c38}
+.target:active{transform:translate(-50%,-50%) scale(.82)}
+@keyframes pop{from{scale:.25;opacity:.2}to{scale:1;opacity:1}}
+@keyframes pulse{50%{filter:brightness(1.4)}}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.legend span{display:flex;align-items:center;gap:5px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot.cyan{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.dot.gold{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.dot.red{background:var(--red);box-shadow:0 0 8px var(--red)}
+.dot.purple{background:var(--purple);box-shadow:0 0 8px var(--purple)}
+.side{display:flex;flex-direction:column;gap:14px}
+.side .panel{padding:18px}
+.side h3{margin:0 0 13px;font-size:16px}
+.tabs{display:flex;gap:6px;padding:5px;border-radius:13px;background:rgba(4,10,23,.65);margin-bottom:13px}
+.tab{flex:1;border:0;border-radius:9px;background:transparent;color:var(--muted);padding:9px 5px;font-size:12px;font-weight:800}
+.tab.active{background:rgba(57,217,255,.13);color:var(--cyan);box-shadow:inset 0 0 0 1px rgba(57,217,255,.18)}
+.list{display:flex;flex-direction:column;gap:8px}
+.list-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:rgba(24,38,65,.55);font-size:13px}
+.list-row .sub{color:var(--muted);font-size:11px;margin-top:3px}
+.rank{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:rgba(57,217,255,.1);color:var(--cyan);font-weight:900;margin-right:8px}
+.row-left{display:flex;align-items:center;min-width:0}
+.row-left>div:last-child{min-width:0}
+.score{font-weight:900;color:var(--cyan);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.mini-stat{padding:12px;border-radius:12px;background:rgba(24,38,65,.6);border:1px solid var(--line)}
+.mini-stat span{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.mini-stat strong{font-size:20px;color:var(--cyan)}
+.achievement{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(24,38,65,.48)}
+.achievement .medal{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,212,92,.12);font-size:18px}
+.achievement.locked{opacity:.43;filter:grayscale(1)}
+.achievement b{font-size:12px;display:block}
+.achievement small{color:var(--muted);font-size:11px}
+.hidden{display:none!important}
+.footer-note{text-align:center;color:#7186a8;font-size:11px;margin-top:18px}
+.modal-backdrop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(2,5,14,.78);backdrop-filter:blur(10px)}
+.modal{width:min(500px,100%);padding:25px;border-radius:22px;background:linear-gradient(145deg,#152442,#0b1428);border:1px solid rgba(57,217,255,.3);box-shadow:0 0 55px rgba(57,217,255,.18)}
+.modal h2{font-size:27px;margin:0 0 7px}
+.modal p{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 18px}
+.field{display:flex;flex-direction:column;gap:7px;margin:13px 0}
+.field label{font-size:12px;color:var(--muted);font-weight:700}
+.field input{width:100%;padding:12px 13px;border-radius:11px;border:1px solid var(--line);outline:0;background:#091327;color:var(--text)}
+.field input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(57,217,255,.1)}
+.mode-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 17px}
+.mode{padding:12px 8px;border:1px solid var(--line);border-radius:12px;background:rgba(20,33,60,.8);color:var(--text);text-align:center}
+.mode b{display:block;font-size:13px}
+.mode small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.mode.selected{border-color:var(--cyan);background:rgba(57,217,255,.12);box-shadow:0 0 16px rgba(57,217,255,.1)}
+.modal-actions{display:flex;gap:9px;flex-wrap:wrap}
+.modal-actions .btn{flex:1}
+.result-score{font-size:54px;font-weight:1000;letter-spacing:-2px;color:var(--cyan);text-shadow:0 0 25px rgba(57,217,255,.4)}
+.toast{position:fixed;left:50%;bottom:24px;z-index:20;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 17px;border-radius:12px;background:#172845;border:1px solid rgba(57,217,255,.4);box-shadow:0 0 25px rgba(57,217,255,.18);font-size:13px;font-weight:800;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.confetti{position:absolute;z-index:4;pointer-events:none;font-size:20px;animation:floatup .7s ease-out forwards}
+@keyframes floatup{to{transform:translateY(-55px) scale(.4);opacity:0}}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.side .panel:first-child{grid-column:1/-1}}
+@media(max-width:560px){
+  body{padding:14px 10px 30px}.game-panel{padding:14px}.game-top h2{font-size:21px}
+  .stats{grid-template-columns:repeat(2,1fr)}.arena{height:340px}.side{display:flex}
+  header{align-items:flex-start}.header-actions .btn{padding:8px 10px;font-size:12px}
+  .brand p{font-size:9px}.logo{width:42px;height:42px}
+}
+</style>
 </head>
 <body>
-  <main class="app">
-    <div class="topline">
-      <div class="brand"><span class="brand-mark"></span> Reflex Lab / Arcade</div>
-      <div class="version">NEON EDITION · 2.0</div>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">✦</div>
+      <div><h1>CATCH THE DOT <span style="color:var(--cyan)">3.0</span></h1><p>NEON ARCADE • REFLEX PROTOCOL</p></div>
     </div>
+    <div class="header-actions">
+      <button class="btn small" id="soundBtn" title="Toggle sound">🔊 Sound ON</button>
+      <button class="btn small" id="howBtn">? How to play</button>
+    </div>
+  </header>
 
-    <section class="shell">
-      <header>
-        <h1>Catch the Dot <span aria-hidden="true">🎯</span></h1>
-        <p class="subtitle">Lock in. Stay sharp. <span>Beat your best.</span></p>
-      </header>
-
-      <div class="toolbar">
-        <div class="control">
-          <label for="difficulty">Difficulty</label>
-          <select id="difficulty">
-            <option value="easy">Easy · 45 seconds</option>
-            <option value="medium" selected>Medium · 30 seconds</option>
-            <option value="insane">Insane · 20 seconds</option>
-          </select>
-        </div>
-        <button class="sound-toggle active" id="soundBtn" type="button" aria-pressed="true">🔊 Sound ON</button>
+  <main class="layout">
+    <section class="panel game-panel">
+      <div class="game-top">
+        <div><h2>Reflex Arena <span style="color:var(--pink)">◉</span></h2><p id="statusText">Ready when you are. Beat your personal best.</p></div>
+        <div class="pill" id="levelPill">LEVEL 1</div>
       </div>
-
-      <section class="stats" aria-label="Game statistics">
-        <div class="stat"><span>Score</span><strong id="score">0</strong></div>
-        <div class="stat"><span>Time Left</span><strong id="timer">30</strong></div>
-        <div class="stat combo"><span>Combo</span><strong id="combo">×1</strong></div>
-        <div class="stat"><span>Best Score</span><strong id="best">0</strong></div>
-      </section>
-
-      <div class="progress-track" aria-label="Time remaining"><div class="progress" id="progress"></div></div>
-
-      <div class="actions">
-        <button class="btn primary" id="startBtn" type="button">▶ Start Game</button>
-        <button class="btn secondary" id="resetBtn" type="button">↻ Reset</button>
+      <div class="stats">
+        <div class="stat"><span>SCORE</span><strong id="score">0</strong></div>
+        <div class="stat"><span>TIME LEFT</span><strong id="time">30</strong></div>
+        <div class="stat combo"><span>COMBO</span><strong id="combo">×1</strong></div>
+        <div class="stat"><span>BEST</span><strong id="best">0</strong></div>
       </div>
-
-      <div class="arena-wrap">
-        <div class="arena" id="arena" aria-label="Game area. Click the glowing pink dot.">
-          <button class="target" id="target" type="button" aria-label="Catch the dot"></button>
-          <div class="arena-message" id="message">
-            <div><strong>Ready when you are?</strong><small>Press Start Game, then catch as many glowing dots as you can.</small></div>
-          </div>
-        </div>
+      <div class="progress-wrap" title="Level progress"><div class="progress" id="levelProgress"></div></div>
+      <div class="arena" id="arena">
+        <div class="arena-message" id="arenaMessage"><div><b>READY TO PLAY?</b><br>Press START GAME to begin your run.</div></div>
       </div>
-
-      <section class="below">
-        <div class="info-card">
-          <h2><span class="accent">⚡</span> How to play</h2>
-          <div class="hint">
-            • Press Start Game to begin.<br>
-            • Click or tap the glowing pink target.<br>
-            • Every hit adds points. Consecutive hits build your combo multiplier.<br>
-            • Click an empty area and your combo resets. Beat the clock!
-          </div>
+      <div class="controls">
+        <div class="legend">
+          <span><i class="dot cyan"></i> +1 normal</span>
+          <span><i class="dot gold"></i> +5 bonus</span>
+          <span><i class="dot red"></i> −3 trap</span>
+          <span><i class="dot purple"></i> freeze</span>
         </div>
-        <div class="info-card">
-          <h2><span class="accent">🏆</span> Top scores <span class="hint">(saved on this device)</span></h2>
-          <div class="leaderboard" id="leaderboard"><div class="empty">No scores yet. Set the first record!</div></div>
-        </div>
-      </section>
-      <footer>Made for quick reflexes · Your records stay in this browser</footer>
+        <button class="btn primary" id="startBtn">▶ START GAME</button>
+      </div>
     </section>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="tabs">
+          <button class="tab active" data-tab="leaderboard">🏆 Scores</button>
+          <button class="tab" data-tab="profile">👤 Profile</button>
+          <button class="tab" data-tab="achievements">🎖 Awards</button>
+        </div>
+        <div id="leaderboardPanel">
+          <h3>Local leaderboard <span class="muted" style="font-size:11px;font-weight:500">· this browser</span></h3>
+          <div class="list" id="leaderboardList"><div class="list-row muted">No scores yet. Play your first round!</div></div>
+          <p class="muted" style="font-size:11px;line-height:1.5;margin:12px 2px 0">Scores are saved on this device. Online global competition can be connected with a database later.</p>
+        </div>
+        <div id="profilePanel" class="hidden">
+          <h3 id="profileName">Player profile</h3>
+          <div class="profile-grid">
+            <div class="mini-stat"><span>GAMES PLAYED</span><strong id="gamesPlayed">0</strong></div>
+            <div class="mini-stat"><span>TOTAL CATCHES</span><strong id="totalCatches">0</strong></div>
+            <div class="mini-stat"><span>BEST COMBO</span><strong id="bestCombo">0×</strong></div>
+            <div class="mini-stat"><span>ACCURACY</span><strong id="accuracy">0%</strong></div>
+          </div>
+          <button class="btn small" id="changeNameBtn" style="margin-top:12px">Edit player name</button>
+        </div>
+        <div id="achievementsPanel" class="hidden">
+          <h3>Achievement cabinet</h3>
+          <div class="list" id="achievementList"></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h3>Mission briefing</h3>
+        <div class="list">
+          <div class="list-row"><div><b>Reach level 5</b><div class="sub">Keep scoring to level up</div></div><span class="score" id="missionLevel">0/5</span></div>
+          <div class="list-row"><div><b>Hit a 10× combo</b><div class="sub">Catch dots without missing</div></div><span class="score" id="missionCombo">0/10</span></div>
+          <div class="list-row"><div><b>Catch 25 dots</b><div class="sub">Across all your runs</div></div><span class="score" id="missionCatches">0/25</span></div>
+        </div>
+      </section>
+    </aside>
   </main>
-  <div class="toast" id="toast" role="status"></div>
+  <div class="footer-note">CATCH THE DOT 3.0 · Your stats are stored locally in this browser · Built for fun</div>
+</div>
 
-  <script>
-    (() => {
-      const $ = (id) => document.getElementById(id);
-      const arena = $("arena");
-      const target = $("target");
-      const message = $("message");
-      const scoreEl = $("score");
-      const timerEl = $("timer");
-      const comboEl = $("combo");
-      const bestEl = $("best");
-      const progress = $("progress");
-      const startBtn = $("startBtn");
-      const resetBtn = $("resetBtn");
-      const difficulty = $("difficulty");
-      const soundBtn = $("soundBtn");
-      const leaderboardEl = $("leaderboard");
+<div class="modal-backdrop" id="startModal">
+  <div class="modal">
+    <h2>Enter the arena <span style="color:var(--cyan)">✦</span></h2>
+    <p>Choose your callsign and difficulty. Catch the dots, build combos and climb the levels.</p>
+    <div class="field"><label for="playerInput">PLAYER NAME</label><input id="playerInput" maxlength="16" placeholder="e.g. Anish" autocomplete="nickname"></div>
+    <label style="font-size:12px;color:var(--muted);font-weight:800">DIFFICULTY</label>
+    <div class="mode-grid">
+      <button class="mode selected" data-mode="easy"><b>🟢 EASY</b><small>35 seconds · relaxed</small></button>
+      <button class="mode" data-mode="medium"><b>⚡ MEDIUM</b><small>30 seconds · balanced</small></button>
+      <button class="mode" data-mode="insane"><b>🔥 INSANE</b><small>25 seconds · fast</small></button>
+    </div>
+    <div class="modal-actions"><button class="btn primary" id="beginBtn">LET'S PLAY →</button></div>
+  </div>
+</div>
 
-      const settings = {
-        easy:   { duration: 45, moveEvery: 1500, points: 1, size: 52 },
-        medium: { duration: 30, moveEvery: 1050, points: 2, size: 43 },
-        insane: { duration: 20, moveEvery: 650, points: 3, size: 34 }
-      };
+<div class="modal-backdrop hidden" id="resultModal">
+  <div class="modal" style="text-align:center">
+    <div class="pill" style="display:inline-block;margin-bottom:12px">RUN COMPLETE</div>
+    <h2 id="resultTitle">Nice run!</h2>
+    <div class="result-score" id="resultScore">0</div>
+    <p id="resultSummary">You caught 0 dots.</p>
+    <div class="profile-grid" style="text-align:left;margin:16px 0">
+      <div class="mini-stat"><span>BEST COMBO</span><strong id="resultCombo">0×</strong></div>
+      <div class="mini-stat"><span>ACCURACY</span><strong id="resultAccuracy">0%</strong></div>
+    </div>
+    <div class="modal-actions"><button class="btn primary" id="againBtn">PLAY AGAIN</button><button class="btn" id="closeResultBtn">CLOSE</button></div>
+  </div>
+</div>
 
-      let score = 0;
-      let best = Number(localStorage.getItem("catchDotBest") || 0);
-      let combo = 0;
-      let timeLeft = settings[difficulty.value].duration;
-      let running = false;
-      let soundOn = true;
-      let countdownId = null;
-      let moveId = null;
-      let audioContext = null;
-      let leaderboard = readLeaderboard();
+<div class="modal-backdrop hidden" id="infoModal">
+  <div class="modal">
+    <h2>How to play</h2>
+    <p><b style="color:var(--cyan)">Tap the glowing dots</b> as quickly as you can before the timer reaches zero.</p>
+    <div class="list">
+      <div class="list-row"><span>🔵 Normal dot</span><b class="score">+1 point</b></div>
+      <div class="list-row"><span>🟡 Golden dot</span><b style="color:var(--gold)">+5 points</b></div>
+      <div class="list-row"><span>🔴 Red trap</span><b style="color:var(--red)">−3 points</b></div>
+      <div class="list-row"><span>🟣 Freeze dot</span><b style="color:var(--purple)">Slows targets</b></div>
+    </div>
+    <p style="margin-top:14px">Consecutive catches build your combo multiplier. Missing a target resets your combo. Earn points to unlock higher levels. Your records and achievements stay saved in this browser.</p>
+    <button class="btn primary" id="closeInfoBtn" style="width:100%">GOT IT</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
-      bestEl.textContent = best;
-      timerEl.textContent = timeLeft;
-      renderLeaderboard();
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const STORAGE_KEY = "catchDotV3_profile";
+  const MODES = {
+    easy:{time:35,size:60,speed:95,spawn:1050},
+    medium:{time:30,size:54,speed:145,spawn:850},
+    insane:{time:25,size:46,speed:205,spawn:680}
+  };
+  const LEVELS = [
+    {name:"Rookie",points:0},{name:"Runner",points:15},{name:"Quickstep",points:35},
+    {name:"Sharpshooter",points:60},{name:"Neon Ace",points:90},{name:"Phantom",points:125},
+    {name:"Overdrive",points:165},{name:"Legend",points:210},{name:"Cyber Elite",points:260},
+    {name:"Dot Master",points:320}
+  ];
+  const ACHIEVEMENTS = [
+    {id:"first",icon:"🎯",name:"First Contact",desc:"Catch your first dot",test:p=>p.totalCatches>=1},
+    {id:"ten",icon:"🔟",name:"Getting Warm",desc:"Catch 10 dots in total",test:p=>p.totalCatches>=10},
+    {id:"fifty",icon:"💥",name:"Dot Destroyer",desc:"Catch 50 dots in total",test:p=>p.totalCatches>=50},
+    {id:"hundred",icon:"💯",name:"Century Club",desc:"Catch 100 dots in total",test:p=>p.totalCatches>=100},
+    {id:"combo5",icon:"🔥",name:"On Fire",desc:"Reach a 5× combo",test:p=>p.bestCombo>=5},
+    {id:"combo10",icon:"⚡",name:"Unstoppable",desc:"Reach a 10× combo",test:p=>p.bestCombo>=10},
+    {id:"score50",icon:"🏅",name:"Half Century",desc:"Score 50 points in one run",test:p=>p.bestScore>=50},
+    {id:"score100",icon:"👑",name:"High Roller",desc:"Score 100 points in one run",test:p=>p.bestScore>=100},
+    {id:"level5",icon:"🚀",name:"Level Climber",desc:"Reach level 5 in a run",test:p=>p.highestLevel>=5},
+    {id:"games10",icon:"🎮",name:"Dedicated",desc:"Play 10 games",test:p=>p.gamesPlayed>=10}
+  ];
+  let profile = loadProfile();
+  let mode = "easy", running = false, score = 0, timeLeft = 35, combo = 0;
+  let bestComboRun = 0, catchesRun = 0, missesRun = 0, level = 1, target = null;
+  let targetX = 50, targetY = 50, velocityX = 0, velocityY = 0, lastFrame = 0;
+  let spawnTimer = null, clockTimer = null, raf = null, freezeUntil = 0, soundOn = true;
+  let audioCtx = null, toastTimer = null;
 
-      function readLeaderboard() {
-        try {
-          const saved = JSON.parse(localStorage.getItem("catchDotLeaderboard") || "[]");
-          return Array.isArray(saved) ? saved : [];
-        } catch { return []; }
-      }
-
-      function saveLeaderboard() {
-        localStorage.setItem("catchDotLeaderboard", JSON.stringify(leaderboard.slice(0, 5)));
-      }
-
-      function renderLeaderboard() {
-        if (!leaderboard.length) {
-          leaderboardEl.innerHTML = '<div class="empty">No scores yet. Set the first record!</div>';
-          return;
-        }
-        leaderboardEl.innerHTML = leaderboard.slice(0, 5).map((entry, index) =>
-          `<div class="leader-row"><span>${["🥇", "🥈", "🥉", "4.", "5."][index]} ${entry.level}</span><b>${entry.score} pts</b></div>`
-        ).join("");
-      }
-
-      function beep(frequency, duration = 0.08, type = "sine", volume = 0.045) {
-        if (!soundOn) return;
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          audioContext ||= new AudioCtx();
-          if (audioContext.state === "suspended") audioContext.resume();
-          const oscillator = audioContext.createOscillator();
-          const gain = audioContext.createGain();
-          oscillator.type = type;
-          oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
-          gain.gain.setValueAtTime(volume, audioContext.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
-          oscillator.connect(gain);
-          gain.connect(audioContext.destination);
-          oscillator.start();
-          oscillator.stop(audioContext.currentTime + duration);
-        } catch (error) {
-          // Audio is optional; the game still works if the browser blocks it.
-        }
-      }
-
-      function showToast(text) {
-        const toast = $("toast");
-        toast.textContent = text;
-        toast.classList.add("show");
-        clearTimeout(showToast.timeout);
-        showToast.timeout = setTimeout(() => toast.classList.remove("show"), 1500);
-      }
-
-      function updateStats() {
-        scoreEl.textContent = score;
-        timerEl.textContent = timeLeft;
-        comboEl.textContent = "×" + Math.max(1, Math.floor(combo / 3) + 1);
-        progress.style.width = (timeLeft / settings[difficulty.value].duration * 100) + "%";
-      }
-
-      function placeTarget() {
-        const bounds = arena.getBoundingClientRect();
-        const radius = target.offsetWidth / 2;
-        const x = radius + Math.random() * Math.max(0, bounds.width - radius * 2);
-        const y = radius + Math.random() * Math.max(0, bounds.height - radius * 2);
-        target.style.left = x + "px";
-        target.style.top = y + "px";
-      }
-
-      function moveTarget() {
-        if (!running) return;
-        placeTarget();
-      }
-
-      function startMoving() {
-        clearInterval(moveId);
-        moveId = setInterval(moveTarget, settings[difficulty.value].moveEvery);
-      }
-
-      function startGame() {
-        if (running) return;
-        const config = settings[difficulty.value];
-        score = 0;
-        combo = 0;
-        timeLeft = config.duration;
-        running = true;
-        target.style.width = config.size + "px";
-        target.style.height = config.size + "px";
-        target.classList.add("visible");
-        arena.classList.add("playing");
-        message.classList.add("hidden");
-        startBtn.textContent = "▶ Game Running";
-        startBtn.disabled = true;
-        startBtn.style.opacity = ".65";
-        updateStats();
-        placeTarget();
-        startMoving();
-        beep(520, .12, "triangle");
-        countdownId = setInterval(() => {
-          timeLeft -= 1;
-          updateStats();
-          if (timeLeft <= 0) endGame();
-        }, 1000);
-      }
-
-      function endGame() {
-        running = false;
-        clearInterval(countdownId);
-        clearInterval(moveId);
-        target.classList.remove("visible");
-        arena.classList.remove("playing");
-        startBtn.disabled = false;
-        startBtn.style.opacity = "1";
-        startBtn.textContent = "↻ Play Again";
-        message.classList.remove("hidden");
-
-        const level = difficulty.options[difficulty.selectedIndex].text.split(" ·")[0];
-        if (score > best) {
-          best = score;
-          localStorage.setItem("catchDotBest", String(best));
-          bestEl.textContent = best;
-          showToast("🏆 New personal best!");
-        }
-        if (score > 0) {
-          leaderboard.push({ score, level, date: Date.now() });
-          leaderboard.sort((a, b) => b.score - a.score);
-          leaderboard = leaderboard.slice(0, 5);
-          saveLeaderboard();
-          renderLeaderboard();
-        }
-        message.innerHTML = `<div><strong>Time's up! Score: ${score}</strong><small>${score >= best && score > 0 ? "New personal best. Incredible!" : "Good run. Can you beat that?"} Press Play Again to try once more.</small></div>`;
-        beep(260, .22, "sawtooth", .035);
-      }
-
-      function resetGame() {
-        running = false;
-        clearInterval(countdownId);
-        clearInterval(moveId);
-        score = 0;
-        combo = 0;
-        timeLeft = settings[difficulty.value].duration;
-        target.classList.remove("visible");
-        arena.classList.remove("playing");
-        message.classList.remove("hidden");
-        message.innerHTML = '<div><strong>Ready when you are?</strong><small>Press Start Game, then catch as many glowing dots as you can.</small></div>';
-        startBtn.disabled = false;
-        startBtn.style.opacity = "1";
-        startBtn.textContent = "▶ Start Game";
-        updateStats();
-      }
-
-      function burstAt(x, y) {
-        const flash = document.createElement("span");
-        flash.className = "hit-flash";
-        flash.style.left = x + "px";
-        flash.style.top = y + "px";
-        arena.appendChild(flash);
-        setTimeout(() => flash.remove(), 400);
-      }
-
-      target.addEventListener("click", (event) => {
-        event.stopPropagation();
-        if (!running) return;
-        const rect = arena.getBoundingClientRect();
-        burstAt(event.clientX - rect.left, event.clientY - rect.top);
-        combo += 1;
-        const multiplier = Math.floor((combo - 1) / 3) + 1;
-        score += settings[difficulty.value].points * multiplier;
-        updateStats();
-        beep(650 + Math.min(combo, 12) * 45, .07, "sine");
-        if (combo % 3 === 0) showToast("🔥 " + combo + " hit streak · ×" + multiplier);
-        placeTarget();
-      });
-
-      arena.addEventListener("click", (event) => {
-        if (!running || event.target === target) return;
-        combo = 0;
-        updateStats();
-        beep(150, .09, "square", .018);
-        showToast("Miss! Combo reset");
-      });
-
-      startBtn.addEventListener("click", startGame);
-      resetBtn.addEventListener("click", resetGame);
-      difficulty.addEventListener("change", resetGame);
-      soundBtn.addEventListener("click", () => {
-        soundOn = !soundOn;
-        soundBtn.classList.toggle("active", soundOn);
-        soundBtn.textContent = soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
-        soundBtn.setAttribute("aria-pressed", String(soundOn));
-        if (soundOn) beep(560, .08);
-      });
-
-      window.addEventListener("resize", () => {
-        if (running) placeTarget();
-      });
-    })();
-  </script>
+  function loadProfile(){
+    try{
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if(saved) return {...defaultProfile(),...saved};
+    }catch(e){}
+    return defaultProfile();
+  }
+  function defaultProfile(){
+    return {name:"Player",gamesPlayed:0,totalCatches:0,totalMisses:0,bestScore:0,bestCombo:0,highestLevel:1,scores:[],unlocked:[],totalPoints:0};
+  }
+  function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(profile));}catch(e){}}
+  function sound(freq=540,duration=.07,type="sine",volume=.045){
+    if(!soundOn)return;
+    try{
+      audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended")audioCtx.resume();
+      const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+      osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(volume,audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);
+      osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration);
+    }catch(e){}
+  }
+  function notify(message){
+    $("toast").textContent=message;$("toast").classList.add("show");
+    clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),1900);
+  }
+  function render(){
+    $("best").textContent=profile.bestScore;
+    $("gamesPlayed").textContent=profile.gamesPlayed;
+    $("totalCatches").textContent=profile.totalCatches;
+    $("bestCombo").textContent=profile.bestCombo+"×";
+    const attempts=profile.totalCatches+profile.totalMisses;
+    $("accuracy").textContent=(attempts?Math.round(profile.totalCatches/attempts*100):0)+"%";
+    $("profileName").textContent=(profile.name||"Player")+"'s profile";
+    $("missionLevel").textContent=Math.min(profile.highestLevel,5)+"/5";
+    $("missionCombo").textContent=Math.min(profile.bestCombo,10)+"/10";
+    $("missionCatches").textContent=Math.min(profile.totalCatches,25)+"/25";
+    renderLeaderboard();renderAchievements();
+  }
+  function renderLeaderboard(){
+    const list=$("leaderboardList");
+    const scores=[...profile.scores].sort((a,b)=>b.score-a.score).slice(0,10);
+    if(!scores.length){list.innerHTML='<div class="list-row muted">No scores yet. Play your first round!</div>';return;}
+    list.innerHTML=scores.map((s,i)=>`<div class="list-row"><div class="row-left"><span class="rank">${i+1}</span><div><b>${escapeHTML(s.name)}</b><div class="sub">${escapeHTML(s.mode)} · ${escapeHTML(s.date)}</div></div></div><span class="score">${s.score}</span></div>`).join("");
+  }
+  function renderAchievements(){
+    $("achievementList").innerHTML=ACHIEVEMENTS.map(a=>{
+      const unlocked=profile.unlocked.includes(a.id);
+      return `<div class="achievement ${unlocked?"":"locked"}"><div class="medal">${a.icon}</div><div><b>${a.name} ${unlocked?"✓":"🔒"}</b><small>${a.desc}</small></div></div>`;
+    }).join("");
+  }
+  function escapeHTML(str){return String(str).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function setTab(tab){
+    document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+    ["leaderboard","profile","achievements"].forEach(name=>$(name+"Panel").classList.toggle("hidden",name!==tab));
+  }
+  function updateHUD(){
+    $("score").textContent=score;$("time").textContent=timeLeft;$("combo").textContent="×"+Math.max(1,combo);
+    $("levelPill").textContent="LEVEL "+level+" · "+LEVELS[level-1].name.toUpperCase();
+    const current=LEVELS[level-1].points,next=LEVELS[level] ? LEVELS[level].points : current+100;
+    $("levelProgress").style.width=Math.min(100,((score-current)/(next-current))*100)+"%";
+  }
+  function currentLevel(points){
+    let result=1;
+    LEVELS.forEach((item,i)=>{if(points>=item.points)result=i+1;});
+    return result;
+  }
+  function levelCheck(){
+    const next=currentLevel(score);
+    if(next>level){level=next;sound(760,.15,"triangle");notify("LEVEL UP! "+LEVELS[level-1].name+" unlocked");}
+    updateHUD();
+  }
+  function clearTarget(){
+    if(target){target.remove();target=null;}
+  }
+  function spawnTarget(){
+    if(!running)return;
+    clearTarget();
+    const arena=$("arena"),rect=arena.getBoundingClientRect();
+    const size=Math.max(34,MODES[mode].size-(level-1)*1.7);
+    const roll=Math.random();
+    let kind=roll<.10?"gold":roll<.19?"red":roll<.27?"freeze":"normal";
+    const el=document.createElement("button");
+    el.type="button";el.className="target "+(kind==="normal"?"":kind);
+    el.setAttribute("aria-label",kind+" target");
+    el.textContent=kind==="gold"?"★":kind==="red"?"!":kind==="freeze"?"❄":"●";
+    el.style.width=size+"px";el.style.height=size+"px";
+    targetX=8+Math.random()*84;targetY=12+Math.random()*76;
+    const angle=Math.random()*Math.PI*2;
+    const speed=MODES[mode].speed+(level-1)*13;
+    velocityX=Math.cos(angle)*speed;velocityY=Math.sin(angle)*speed;
+    el.style.left=targetX+"%";el.style.top=targetY+"%";
+    el.addEventListener("click",e=>{e.stopPropagation();hitTarget(kind,el);});
+    arena.appendChild(el);target=el;
+    lastFrame=performance.now();
+    if(raf)cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(moveTarget);
+  }
+  function moveTarget(now){
+    if(!running||!target)return;
+    const dt=Math.min((now-lastFrame)/1000,.04);lastFrame=now;
+    const arena=$("arena"),w=arena.clientWidth,h=arena.clientHeight;
+    const size=target.offsetWidth;
+    const frozen=now<freezeUntil;
+    const factor=frozen?.28:1;
+    let px=targetX/100*w,py=targetY/100*h;
+    px+=velocityX*dt*factor;py+=velocityY*dt*factor;
+    const pad=size*.65;
+    if(px<pad||px>w-pad)velocityX*=-1;
+    if(py<pad||py>h-pad)velocityY*=-1;
+    px=Math.max(pad,Math.min(w-pad,px));py=Math.max(pad,Math.min(h-pad,py));
+    targetX=px/w*100;targetY=py/h*100;
+    target.style.left=targetX+"%";target.style.top=targetY+"%";
+    raf=requestAnimationFrame(moveTarget);
+  }
+  function hitTarget(kind,el){
+    if(!running||el!==target)return;
+    el.remove();target=null;if(raf)cancelAnimationFrame(raf);
+    if(kind==="red"){
+      score=Math.max(0,score-3);combo=0;sound(150,.16,"sawtooth");
+      notify("Trap! −3 points");
+    }else{
+      catchesRun++;combo++;bestComboRun=Math.max(bestComboRun,combo);
+      const multiplier=Math.min(5,1+Math.floor((combo-1)/5));
+      let points=kind==="gold"?5*multiplier:kind==="freeze"?2*multiplier:1*multiplier;
+      score+=points;
+      if(kind==="gold"){sound(980,.12,"triangle");notify("Golden catch! +"+points);}
+      else if(kind==="freeze"){freezeUntil=performance.now()+4500;sound(430,.22,"sine");notify("Freeze activated! +"+points);}
+      else sound(560+Math.min(combo,15)*28,.055,"sine");
+      if(combo===5||combo===10||combo===15)notify(combo+"× COMBO! Keep going!");
+    }
+    levelCheck();updateHUD();
+    spawnTimer=setTimeout(spawnTarget,Math.max(300,MODES[mode].spawn-(level-1)*45));
+  }
+  function missTarget(){
+    if(!running||!target)return;
+    clearTarget();if(raf)cancelAnimationFrame(raf);
+    missesRun++;combo=0;updateHUD();
+    spawnTimer=setTimeout(spawnTarget,250);
+  }
+  function startGame(){
+    if(running)return;
+    profile.name=($("playerInput").value.trim()||profile.name||"Player").slice(0,16);
+    $("playerInput").value=profile.name;save();
+    running=true;score=0;timeLeft=MODES[mode].time;combo=0;bestComboRun=0;catchesRun=0;missesRun=0;level=1;freezeUntil=0;
+    $("startModal").classList.add("hidden");$("resultModal").classList.add("hidden");
+    $("arenaMessage").classList.add("hidden");$("startBtn").textContent="● PLAYING";
+    $("startBtn").disabled=true;$("statusText").textContent="Go! Catch as many dots as you can.";
+    updateHUD();spawnTarget();
+    clockTimer=setInterval(()=>{
+      if(!running)return;
+      timeLeft--;updateHUD();
+      if(timeLeft<=0)endGame();
+    },1000);
+  }
+  function endGame(){
+    if(!running)return;
+    running=false;clearInterval(clockTimer);clearTimeout(spawnTimer);
+    if(raf)cancelAnimationFrame(raf);clearTarget();
+    profile.gamesPlayed++;profile.totalCatches+=catchesRun;profile.totalMisses+=missesRun;
+    profile.totalPoints+=score;profile.bestScore=Math.max(profile.bestScore,score);
+    profile.bestCombo=Math.max(profile.bestCombo,bestComboRun);profile.highestLevel=Math.max(profile.highestLevel,level);
+    profile.scores.push({name:profile.name,score,mode:mode.toUpperCase(),date:new Date().toLocaleDateString()});
+    profile.scores=profile.scores.sort((a,b)=>b.score-a.score).slice(0,30);
+    const newly=[];
+    ACHIEVEMENTS.forEach(a=>{if(a.test(profile)&&!profile.unlocked.includes(a.id)){profile.unlocked.push(a.id);newly.push(a);}});
+    save();render();
+    $("arenaMessage").classList.remove("hidden");
+    $("arenaMessage").innerHTML="<div><b>TIME'S UP!</b><br>Run complete. Ready for another?</div>";
+    $("startBtn").disabled=false;$("startBtn").textContent="▶ PLAY AGAIN";
+    $("statusText").textContent="Run complete. Your score has been saved.";
+    $("resultScore").textContent=score;
+    $("resultTitle").textContent=score>=profile.bestScore&&score>0?"NEW PERSONAL BEST!":"Nice run, "+profile.name+"!";
+    $("resultSummary").textContent=`You caught ${catchesRun} dots, reached level ${level} and scored ${score} points.`;
+    $("resultCombo").textContent=bestComboRun+"×";
+    const attempts=catchesRun+missesRun;
+    $("resultAccuracy").textContent=(attempts?Math.round(catchesRun/attempts*100):0)+"%";
+    $("resultModal").classList.remove("hidden");
+    if(newly.length){setTimeout(()=>notify("Achievement unlocked: "+newly[0].name+" "+newly[0].icon),500);}
+    sound(330,.2,"triangle");setTimeout(()=>sound(490,.25,"triangle"),160);
+  }
+  function openStart(){ $("startModal").classList.remove("hidden");$("playerInput").value=profile.name||"Player"; }
+  function setMode(value){
+    mode=value;document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("selected",b.dataset.mode===mode));
+  }
+  $("startBtn").addEventListener("click",openStart);
+  $("beginBtn").addEventListener("click",startGame);
+  $("againBtn").addEventListener("click",()=>{ $("resultModal").classList.add("hidden");openStart();});
+  $("closeResultBtn").addEventListener("click",()=>$("resultModal").classList.add("hidden"));
+  $("howBtn").addEventListener("click",()=>$("infoModal").classList.remove("hidden"));
+  $("closeInfoBtn").addEventListener("click",()=>$("infoModal").classList.add("hidden"));
+  $("soundBtn").addEventListener("click",()=>{
+    soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊 Sound ON":"🔇 Sound OFF";
+    if(soundOn)sound(600,.08);
+  });
+  document.querySelectorAll(".mode").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));
+  document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+  $("changeNameBtn").addEventListener("click",()=>{
+    const next=prompt("Choose your player name:",profile.name);
+    if(next&&next.trim()){profile.name=next.trim().slice(0,16);save();render();}
+  });
+  $("arena").addEventListener("click",e=>{
+    if(!running||e.target.classList.contains("target"))return;
+    missesRun++;combo=0;updateHUD();
+  });
+  $("playerInput").addEventListener("keydown",e=>{if(e.key==="Enter")startGame();});
+  render();updateHUD();$("playerInput").value=profile.name||"Player";
+  if(!profile.gamesPlayed){$("startModal").classList.remove("hidden");}
+  else $("startModal").classList.add("hidden");
+})();
+</script>
 </body>
 </html>
 '''
-path = Path("/mnt/data/catch-the-dot-neon-v2.html")
+path = Path("/mnt/data/catch-the-dot-3-neon.html")
 path.write_text(html, encoding="utf-8")
 print(f"Created {path} ({len(html):,} characters, {len(html.splitlines())} lines)")
